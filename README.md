@@ -44,11 +44,18 @@ Mean: 2314 | Min: 2298 | Max: 2331 | Spread: 33
 Std dev: 6.6 | Noise: 0.81% FS
 ```
 
-- Serial line once a second:
+- One CSV row per sample on USB serial (5 per second), so a host can plot it
+  live:
 
 ```
-[LIVE] Raw: 2314 | Avg: 2308 | Min: 2298 | Max: 2331 | Range: 33 | Light: 56%
+ms,raw,avg,min,max,range,light,mode
+0,2314,2314.0,2314,2314,0,56,LIVE
+200,2308,2311.0,2308,2314,6,56,LIVE
+400,2310,2310.7,2308,2314,6,56,FROZEN
 ```
+
+  `ms` counts from start-up, `light` is `raw * 100 // 4095`, `mode` is LIVE or
+  FROZEN. The header is printed once at boot.
 
 - **LED (D2, onboard)** — off when idle. While the button is held: steady on
   when the LDR reads dark (`raw <= 2048`), blinking (200 ms half-period) when
@@ -65,6 +72,7 @@ main.py        the whole application, SSD1306 driver included
 flash.sh       erase + write MicroPython with espflash (../cargo-espflash)
 load.py        copy main.py to the board with mpremote
 run.sh         load.py, then run main.py and stream the USB serial log
+plot.py        live plot of the CSV stream (matplotlib + pyserial)
 schematic.png  circuit diagram
 README.md
 ```
@@ -105,3 +113,22 @@ mpremote connect /dev/ttyUSB0 reset          # reboot -> main.py starts
 
 On Windows use `COM4` instead of `/dev/ttyUSB0`; with one board attached the
 `connect …` part can be left out. After reset `main.py` starts on its own.
+
+## Plot live
+
+`plot.py` reads the CSV stream on the serial port and draws it: raw, min, max
+and average counts on top, light % below.
+
+```sh
+pip install matplotlib pyserial      # once
+./plot.py                            # auto-detects the port, 60 s window
+./plot.py /dev/ttyUSB0               # or name the port
+./plot.py /dev/ttyUSB0 --window 30 --save log.csv
+./plot.py --file log.csv             # plot a saved log
+./plot.py --demo                     # synthetic data, no board
+```
+
+The port must be free: close `run.sh` / the monitor first. Lines that are not
+CSV (boot text, the display rows printed when no OLED is attached, the capture
+report) are skipped by the plotter. `--save log.csv` writes the rows it reads
+so the run can be re-plotted later with `--file`.

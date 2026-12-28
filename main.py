@@ -6,7 +6,8 @@
 #   Push button (to GND)                  -> D18 (GPIO 18, internal pull-up)
 #   SSD1306 128x64 OLED, I2C 0x3C         -> SDA D21, SCL D22
 #   Onboard LED                           -> D2  (GPIO 2)
-#   Serial log                            -> USB, 115200 baud
+#   Serial log                            -> USB, 115200 baud, CSV:
+#                                            ms,raw,avg,min,max,range,light,mode
 #
 # Every 200 ms one sample goes into a 20-sample window (4 s): last, average,
 # min, max, range. Short press (20-799 ms) toggles LIVE / FROZEN; long press
@@ -124,7 +125,7 @@ TICK_MS, LONG_MS, DEBOUNCE_MS = 200, 800, 20
 WINDOW, BURST = 20, 50
 LIGHT_ON = 2048                 # raw count above half scale = light on
 BLINK_MS = 200                  # LED blink half-period while button + light
-buffer, mode, last_print = [], "LIVE", 0
+buffer, mode = [], "LIVE"
 
 
 def say(text):
@@ -220,6 +221,8 @@ def draw(s, label):
 
 
 frozen = None                       # frame kept on screen while FROZEN
+t0 = time.ticks_ms()
+say("ms,raw,avg,min,max,range,light,mode")
 
 while True:
     s = sample()
@@ -236,9 +239,8 @@ while True:
             draw(frozen, "FROZEN")  # back to the frozen frame
     if mode == "LIVE":
         draw(s, mode)
-    if time.ticks_diff(time.ticks_ms(), last_print) >= 1000:
-        say("[%s] Raw: %d | Avg: %d | Min: %d | Max: %d | Range: %d | Light: %d%%"
-            % (mode, s["last"], s["mean"], s["min"], s["max"], s["range"],
-               s["last"] * 100 // 4095))
-        last_print = time.ticks_ms()
+    # one CSV row per sample: ms,raw,avg,min,max,range,light,mode
+    say("%d,%d,%.1f,%d,%d,%d,%d,%s"
+        % (time.ticks_diff(time.ticks_ms(), t0), s["last"], s["mean"],
+           s["min"], s["max"], s["range"], s["last"] * 100 // 4095, mode))
     time.sleep_ms(TICK_MS)
