@@ -60,30 +60,33 @@ Std dev: 6.6 | Noise: 0.81% FS
 
 ```
 main.py        the whole application, SSD1306 driver included
-setup.sh       flash MicroPython with espflash, copy main.py, open the monitor
+flash.sh       erase + write MicroPython with espflash (../cargo-espflash)
+load.py        copy main.py to the board with mpremote
+run.sh         load.py, then run main.py and stream the USB serial log
 schematic.png  circuit diagram
 README.md
 ```
 
-## Flash and run
+## Flash, load, run
 
 ```sh
-./setup.sh --help          # usage and the raw espflash / mpremote commands
-./setup.sh                 # erase, write MicroPython, copy main.py, monitor
-./setup.sh /dev/ttyUSB0    # with the port given
-./setup.sh --no-flash      # board already runs MicroPython: copy main.py only
+./flash.sh --help          # usage + the raw espflash commands
+./flash.sh                 # erase the flash, write MicroPython at 0x1000
+./load.py                  # copy main.py to the board
+./run.sh                   # copy main.py, run it, USB serial log on screen
+./flash.sh /dev/ttyUSB0    # any of them takes the port as an argument
 ```
 
-`setup.sh` uses the `espflash` binary at `../cargo-espflash` (no build step) and
-`mpremote`. The raw commands:
+`flash.sh` uses the `espflash` binary at `../cargo-espflash` (no build step) and
+the firmware `ESP32_GENERIC-20260824-v1.29.0.bin` next to the script, downloaded
+from micropython.org if missing. The raw commands:
 
 ```sh
 curl -LO https://micropython.org/resources/firmware/ESP32_GENERIC-20260824-v1.29.0.bin
 ../cargo-espflash espflash erase-flash -c esp32 -p /dev/ttyUSB0
 ../cargo-espflash espflash write-bin -c esp32 -B 460800 0x1000 ESP32_GENERIC-20260824-v1.29.0.bin
 mpremote connect /dev/ttyUSB0 fs cp main.py :
-mpremote connect /dev/ttyUSB0 reset
-../cargo-espflash espflash monitor -c esp32 -r 115200
+mpremote connect /dev/ttyUSB0 run main.py
 ```
 
 `../cargo-espflash` is the cargo-espflash binary, so the word `espflash` comes
@@ -92,10 +95,10 @@ first; the standalone espflash binary takes the subcommand directly.
 Useful mpremote commands:
 
 ```sh
-mpremote connect /dev/ttyUSB0 fs ls          # files on the board
 mpremote connect /dev/ttyUSB0 repl           # REPL: Ctrl-D reboot, Ctrl-X exit
-mpremote connect /dev/ttyUSB0 run main.py    # run once without saving
+mpremote connect /dev/ttyUSB0 fs ls          # files on the board
 mpremote connect /dev/ttyUSB0 fs rm main.py  # remove a file
+mpremote connect /dev/ttyUSB0 reset          # reboot -> main.py starts
 ```
 
 On Windows use `COM4` instead of `/dev/ttyUSB0`; with one board attached the
