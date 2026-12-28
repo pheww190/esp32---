@@ -219,13 +219,21 @@ def draw(s, label):
         say("OLED lost - serial only")
 
 
+frozen = None                       # frame kept on screen while FROZEN
+
 while True:
     s = sample()
     event = button_event()
     if event == "SHORT":
         mode = "FROZEN" if mode == "LIVE" else "LIVE"
+        if mode == "FROZEN":
+            frozen = s              # snapshot that stays on the display
     elif event == "LONG":
         capture()
+        draw(s, "CAPTURE")          # display: CAPTURE for 1.5 s
+        time.sleep_ms(1500)
+        if mode == "FROZEN" and frozen is not None:
+            draw(frozen, "FROZEN")  # back to the frozen frame
     if mode == "LIVE":
         draw(s, mode)
     if time.ticks_diff(time.ticks_ms(), last_print) >= 1000:

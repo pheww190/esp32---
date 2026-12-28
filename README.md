@@ -33,7 +33,9 @@ capacitor in this build.
 - **Short press** (20–799 ms): toggles LIVE / FROZEN. FROZEN stops only the
   display; sampling and the serial line continue.
 - **Long press** (800 ms or more): 50 conversions as fast as the loop allows,
-  then the capture report:
+  then the capture report. The display shows `CAPTURE` for 1.5 s and then
+  returns to the mode it came from (a capture taken while FROZEN leaves the
+  frozen frame back on the display).
 
 ```
 === Manual Capture ===
